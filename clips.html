@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0e1a">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" href="icon-192.png">
+  <title>Clips · Le Super Site du Zuc</title>
+  <script type="importmap">{"imports":{
+    "mediabunny":"https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs",
+    "aac":"https://cdn.jsdelivr.net/npm/@mediabunny/aac-encoder@1.66.8/dist/bundles/mediabunny-aac-encoder.min.mjs"
+  }}</script>
+  <style>
+    :root{--bg:#0a0e1a;--text:#e8f0fe;--muted:#8fa8c9;--green:#14c47d;--red:#ff7b7b;--radius:16px}
+    *,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}
+    body{margin:0;font-family:Inter,Arial,'Segoe UI Emoji',system-ui,sans-serif;color:var(--text);min-height:100vh;background:var(--bg);line-height:1.45;
+      background-image:radial-gradient(ellipse 80% 50% at 20% 10%,rgba(30,111,255,.18) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 80% 80%,rgba(20,196,125,.12) 0%,transparent 55%);background-attachment:fixed}
+    main{max-width:1120px;margin:0 auto;padding:24px 16px 80px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+    h1{font-size:24px;font-weight:900;margin:0}h2{font-size:17px;font-weight:800;margin:30px 0 12px}
+    .card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:var(--radius);padding:18px}
+    input,select,textarea{width:100%;padding:10px 12px;background:#131c30;border:1px solid rgba(255,255,255,.18);border-radius:10px;color:#fff;font-size:14px;font-family:inherit;margin-top:4px}
+    input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+    input[type=checkbox]{width:auto;margin:0 8px 0 0}input[type=color]{height:41px;padding:4px}
+    label.c{display:block;font-size:12px;font-weight:700;color:var(--muted)}
+    label.k{font-size:14px;display:inline-flex;align-items:center}
+    .grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+    .l{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:16px}
+    button,.btn{font:600 13px inherit;font-family:inherit;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:var(--text);border-radius:10px;cursor:pointer;padding:8px 14px;text-decoration:none;display:inline-block}
+    button.p,.btn.p{background:#0a7f52;border-color:#0a7f52;color:#fff;font-weight:700}
+    #go{font-size:15px;padding:11px 22px}
+    button:disabled{opacity:.45;cursor:default}
+    #zone{display:block;border:2px dashed rgba(255,255,255,.25);border-radius:12px;padding:26px 16px;text-align:center;cursor:pointer;margin-bottom:16px;overflow-wrap:anywhere}
+    #zone.sur,#zone:focus-within{border-color:var(--green)}
+    #zone input{position:absolute;opacity:0;width:1px;height:1px;padding:0}
+    .m{color:var(--muted);font-size:13px;margin:6px 0}
+    #barre{position:sticky;top:8px;z-index:5;background:#0d1628;border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:12px 16px;margin:16px 0}
+    #barre>div{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    progress{width:100%;accent-color:var(--green);margin-top:8px}.err{color:var(--red)}.ok{color:var(--green)}
+    #clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+    #clips video{width:100%;aspect-ratio:9/16;background:#000;border-radius:10px;display:block}
+    #clips .l{gap:8px;margin-top:10px}details{margin-top:12px}summary{cursor:pointer;font-size:14px;font-weight:700}
+    #alerte{border-color:rgba(245,200,66,.5);margin-bottom:16px;font-size:14px}
+  </style>
+</head>
+<body>
+<main id="app"></main>
+<template id="page">
+  <header><h1>🎬 Clips TikTok</h1><a class="btn" href="index.html">‹ Portail</a></header>
+  <div id="alerte" class="card" hidden></div>
+  <div class="card">
+    <label id="zone"><span id="nom"><b>Glisse ta vidéo ici</b> ou clique pour la choisir</span><input id="fic" type="file" accept="video/*,.mkv"></label>
+    <div class="grille">
+      <label class="c">Découpe<select id="mode"><option value="parties">Parties qui se suivent</option><option value="moments">Meilleurs moments</option></select></label>
+      <label class="c"><span id="lnb">Nombre max. de parties</span><input id="nb" type="number" value="30" min="1" max="200"></label>
+      <label class="c">Durée min. (secondes)<input id="dmin" type="number" value="61" min="3" max="590"></label>
+      <label class="c">Durée max. (secondes)<input id="dmax" type="number" value="90" min="5" max="600"></label>
+      <label class="c">Langue parlée<select id="langue"><option value="french">Français</option><option value="english">Anglais</option></select></label>
+      <label class="c">Cadrage<select id="cadrage"><option value="auto">Automatique</option><option value="suivi">Suivre le visage</option><option value="flou">Image entière, fond flou</option></select></label>
+      <label class="c">Transcription<select id="modele"><option value="base">Rapide</option><option value="small" selected>Équilibrée</option><option value="large-v3-turbo">Précise (bonne carte graphique)</option></select></label>
+      <label class="c">Couleur du mot actif<input id="couleur" type="color" value="#ffd400"></label>
+      <label class="c">Titre de la série (facultatif)<input id="titre" maxlength="80"></label>
+      <label class="c">Hashtags à toujours mettre<input id="tags" placeholder="#fcmetz #foot"></label>
+    </div>
+    <div class="l">
+      <label class="k"><input id="st" type="checkbox" checked>Incruster les sous-titres</label>
+      <label class="k"><input id="dl" type="checkbox" checked>Télécharger chaque clip dès qu'il est prêt</label>
+    </div>
+    <div class="l"><button class="p" id="go" disabled>Créer les clips</button><button id="dos" hidden>📁 Enregistrer dans un dossier</button></div>
+    <p class="m">Tout se passe dans ton navigateur : la vidéo ne quitte pas ton PC. Garde cet onglet ouvert pendant le travail.</p>
+  </div>
+  <div id="barre" role="status" hidden><div><span id="msg"></span><button id="stop">Arrêter</button></div><progress id="pg" max="1"></progress></div>
+  <h2>Clips</h2><p id="vide" class="m">Tes clips apparaîtront ici. Ils disparaissent si tu fermes la page, pense à les télécharger.</p>
+  <div id="clips"></div>
+</template>
+<template id="carte"><article class="card">
+  <video controls preload="metadata" playsinline></video><p class="m inf"></p>
+  <label class="c">Légende<textarea class="leg" rows="5"></textarea></label>
+  <div class="l"><a class="btn p tel">Télécharger</a><button class="cop">Copier la légende</button></div>
+  <details><summary>Corriger ce clip</summary>
+    <label class="c" style="margin-top:10px">Texte des sous-titres<textarea class="tx" rows="6"></textarea></label>
+    <label class="c" style="margin-top:10px">Cadrage<select class="cad"><option value="auto">Automatique</option><option value="suivi">Suivre le visage</option><option value="flou">Image entière, fond flou</option></select></label>
+    <div class="l"><button class="ref">Refaire le clip</button></div></details>
+</article></template>
+
+<script type="module">
+const $=i=>document.getElementById(i);
+// ══════════ ACCÈS ADMIN UNIQUEMENT ══════════
+function getSession(){
+  try{const d=JSON.parse(localStorage.getItem('cdm2026session'));if(!d||(d._exp&&Date.now()>d._exp))return null;return d;}catch(e){return null;}
+}
+const sess=getSession();
+if(!sess)location.replace('index.html');
+else if(sess.role!=='admin')$('app').innerHTML='<div style="max-width:420px;margin:90px auto 0;text-align:center"><div style="font-size:48px">🔒</div><h1 style="margin:12px 0">Accès réservé</h1><p><a class="btn" href="index.html">‹ Retour au portail</a></p></div>';
+else demarrer();
+
+// ══════════ TEXTE : phrases, passages, légendes ══════════
+const ACC="pourquoi|comment|secret|jamais|personne|erreur|incroyable|fou|folle|choqu\\p{L}*|argent|euros?|million\\p{L}*|vérité|imagine\\p{L}*|problème|pire|meilleur\\p{L}*|premi[eè]re? fois|attention|sérieux|honnêtement|why|how|never|nobody|mistake|crazy|insane|money|truth|worst|best|first time|honestly";
+const reAcc=g=>new RegExp(`(?<!\\p{L})(?:${ACC})(?!\\p{L})`,'iu'+(g||''));
+const SUITE=/^(et|mais|donc|du coup|alors|ou|car|parce|and|but|so|because|or)(?!\p{L})/iu;
+const fini=t=>/[.?!…]$/.test(t);
+const texte=ms=>ms.map(m=>m.t).join(' ');
+const compte=(t,re)=>(t.match(re)||[]).length;
+function phrases(mots){
+  const out=[];let cur=[];
+  mots.forEach((m,i)=>{cur.push(m);
+    if(i+1===mots.length||fini(m.t)||mots[i+1].d-m.f>.8||cur.length>=40){out.push(cur);cur=[];}});
+  return out;
+}
+function choisir(mots,vol,duree,nb,dmin,dmax){
+  const ph=phrases(mots),cand=[],stat=(a,b)=>{const t=vol.slice(Math.floor(a),Math.floor(b)+1);return t.length?[t.reduce((x,y)=>x+y,0)/t.length,Math.max(...t)]:[0,0];};
+  for(let i=0;i<ph.length;i++){const d=ph[i][0].d,debut=texte(ph[i]);let n=0,tx='';
+    for(let j=i;j<ph.length;j++){const p=ph[j],f=p[p.length-1].f;n+=p.length;tx+=' '+texte(p);
+      if(f-d>dmax)break;if(f-d<dmin)continue;
+      const [moy,max]=stat(d,f);
+      cand.push([Math.min(n/(f-d),3.5)+2*reAcc().test(debut)+1.5*debut.includes('?')+.7*/\d/.test(debut)
+        +.35*Math.min(compte(tx,reAcc('g')),5)+.25*Math.min(compte(tx,/[!?]/g),4)-1.5*SUITE.test(debut)
+        +.6*fini(p[p.length-1].t)+moy+.3*max,d,f]);}}
+  if(!cand.length){const L=Math.min(dmax,Math.max(dmin,30),duree);
+    for(let d=0;d<=Math.max(duree-L,0);d+=5)cand.push([stat(d,d+L-1)[0],d,d+L]);}
+  cand.sort((a,b)=>b[0]-a[0]);const pris=[];
+  for(const c of cand){if(pris.length===nb)break;if(pris.every(p=>c[2]<=p[1]||c[1]>=p[2]))pris.push(c);}
+  return pris.map(([,d,f])=>{
+    let av=0,ap=duree;for(const m of mots){if(m.f<=d+.01)av=Math.max(av,m.f);if(m.d>=f-.01)ap=Math.min(ap,m.d);}
+    return[Math.max(d-.15,Math.min(av,d),0),Math.min(f+.35,Math.max(ap,f),duree)];});
+}
+function parties(mots,duree,dmin,dmax,maxi){
+  const bas=Math.max(1,Math.ceil(duree/dmax)),haut=Math.max(Math.floor(duree/dmin),bas);
+  const n=Math.min(Math.max(Math.round(duree/((dmin+dmax)/2)),bas),haut),cible=duree/n;
+  const marge=Math.max(1.5,Math.min(dmax-cible,cible-dmin)/2);
+  const ph=phrases(mots),coupes=ph.slice(1).map((p,i)=>(ph[i][ph[i].length-1].f+p[0].d)/2);
+  const entre=mots.slice(1).map((m,i)=>(mots[i].f+m.d)/2),b=[0];
+  for(let k=1;k<n;k++){const t=k*cible,pres=l=>l.filter(c=>Math.abs(c-t)<=marge).sort((x,y)=>Math.abs(x-t)-Math.abs(y-t))[0];
+    b.push(pres(coupes)??pres(entre)??t);}
+  b.push(duree);
+  return{liste:b.slice(1).map((f,i)=>[b[i],f]).slice(0,maxi),total:n};
+}
+const simple=t=>t.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]/gu,'');
+const VIDES=new Set(`a ai aie ait alors apres après as au aucun aussi autre autres aux avait avant avec avez avoir avons beaucoup
+bah ben bien bon bref ca car ce cela celle celui ces cet cette ceux chaque chose choses comme comment complètement
+crois dans déjà depuis des deux dire dis disait dit doit donc du elle elles en encore enfin ensuite entre es
+est et étaient était été être eu eux euh eh faire fais fait faites fallait faut fois font genre gens grand grande
+grave hein ici il ils jamais je juste la là le les leur leurs lui ma maintenant mais mal me même mêmes mes met mettre
+moi moins moment mon ne ni non nos notre nous on ont ou où ouais oui par parce pareil pas passe passer pendant petit petite
+peu peut peux personne plus plutôt pour pourquoi pouvait pouvez pouvoir pratiquement prendre presque puis qu quand que quel quelle
+quelque quelques qui quoi rien sa sais sait sans se sera ses si simplement soit son sont sous suis sur surtout ta
+tellement temps tes toi ton toujours tous tout toute toutes très trop trouve trucs truc tu un une va vais vas
+venir vers veut veux viens vient voila voilà voir vois voit vont vos votre vous vrai vraiment parle parler continue année années
+aujourd aujourdhui franchement the and that this with you your for are was were have has had not but they them their there what
+when where which who why how just like really very about from into can could would should will been being because then than some any
+all one out get got going know think said say says make made thing things want yeah okay well also more much here over only our his
+her him she its dont isnt didnt doesnt wont youre thats these those people time way`.split(/\s+/).map(simple));
+function motCle(t){
+  t=t.replace(/^[«"([]+|[.,;:!?…»")\]]+$/g,'').replace(/^(?:qu|jusqu|lorsqu|puisqu|[cdjlmnst])['’]/i,'').replace(/-(?:je|tu|il|elle|on|nous|vous|ils|elles|ce|là|moi|toi)$/i,'').replace(/['’]s$/,'');
+  const s=simple(t);return s.length>=4&&s.length<=22&&!/^\d+$/.test(s)&&!VIDES.has(s)?s:'';
+}
+function hashtags(clip,tous,fixes){
+  const g={},sc={};for(const m of tous){const k=motCle(m.t);if(k)g[k]=(g[k]||0)+1;}
+  clip.forEach((m,i)=>{const k=motCle(m.t);if(!k)return;const propre=i&&!fini(clip[i-1].t)&&/^[«"(]*\p{Lu}/u.test(m.t);
+    sc[k]=(sc[k]||0)+(propre?2:1)*(1+Math.log(g[k]||1)/2);});
+  const out=[];for(let t of(fixes||'').split(/[\s,#]+/)){t=t.replace(/[^\p{L}\p{N}_]/gu,'');if(t&&!out.some(x=>x.toLowerCase()===t.toLowerCase()))out.push(t);}
+  const rac=x=>simple(x).replace(/[sx]+$/,'');
+  for(const k of Object.keys(sc).sort((a,b)=>sc[b]-sc[a])){if(out.length>=5)break;if(out.every(x=>rac(x)!==rac(k)))out.push(k);}
+  return out.map(t=>'#'+t).join(' ');
+}
+function legende(clip,tous,titre,partie,fixes){
+  let acc='',best=-1e9;
+  phrases(clip).filter(p=>p.length>=4).forEach((p,i)=>{const t=texte(p);
+    const s=2*reAcc().test(t)+1.5*t.includes('?')+.7*/\d/.test(t)-1.5*SUITE.test(t)-.5*(t.length>120)-i*.1;if(s>best){best=s;acc=t;}});
+  if(acc.length>150)acc=acc.slice(0,150).replace(/\s\S*$/,'')+'…';
+  acc=acc.charAt(0).toUpperCase()+acc.slice(1);
+  return[[titre.trim(),partie].filter(Boolean).join(' - '),acc,hashtags(clip,tous,fixes)].filter(Boolean).join('\n');
+}
+// Texte corrigé : les mots inchangés au début et à la fin gardent leur minutage, le milieu est réparti.
+function retexter(mots,txt){
+  const n=txt.split(/\s+/).filter(Boolean);if(!n.length||!mots.length)return[];
+  if(n.length===mots.length)return mots.map((m,i)=>({...m,t:n[i]}));
+  let a=0,b=0;const k=Math.min(n.length,mots.length);
+  while(a<k&&n[a]===mots[a].t)a++;
+  while(b<k-a&&n[n.length-1-b]===mots[mots.length-1-b].t)b++;
+  // au moins un mot d'origine pour loger le texte changé
+  if(a+b>=mots.length){if(a)a--;else b--;}
+  const anc=mots.slice(a,mots.length-b),neuf=n.slice(a,n.length-b),d=anc[0].d,pas=(anc[anc.length-1].f-d)/(neuf.length||1);
+  return[...mots.slice(0,a),...neuf.map((t,i)=>({d:d+i*pas,f:d+(i+1)*pas,t})),...mots.slice(mots.length-b)];
+}
+// Whisper sépare parfois « l' » et « été » : on recolle tout ce qui n'est pas précédé d'une espace.
+function recoller(chunks,dec,fin){
+  const avec=chunks.filter(c=>/^\s/.test(c.text)).length>=chunks.length*.3,out=[];
+  for(const c of chunks){const t=c.text.trim();if(!t)continue;
+    const d=dec+(c.timestamp[0]??0),f=Math.min(Math.max(dec+(c.timestamp[1]??c.timestamp[0]+.3),d+.05),fin);
+    const p=out[out.length-1];
+    if(p&&avec&&!/^\s/.test(c.text)){p.t+=t;p.f=f;}else out.push({d,f,t});}
+  return out;
+}
+const PARASITE=/amara\.org|sous-titrage st'? ?501|société radio-canada|sous-titres réalisés/i;
+
+// ══════════ APPLICATION ══════════
+async function demarrer(){
+  $('app').append($('page').content.cloneNode(true));
+  let MB=null,fichier=null,infos=null,occupe=false,stop=false,annuler=null,dossier=null,detecteur=null,ouvrier=null,ouvrierCle='';
+  const clips=[];
+  const mn=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+  class Arret extends Error{}
+  const verif=()=>{if(stop)throw new Arret();};
+  function dire(t,p,cls=''){$('barre').hidden=!t;$('msg').textContent=t;$('msg').className=cls;$('pg').hidden=!occupe;$('stop').hidden=!occupe;
+    if(p==null)$('pg').removeAttribute('value');else $('pg').value=p;}
+  const alerte=t=>{$('alerte').hidden=!t;$('alerte').textContent=t;};
+  function maj(){$('go').disabled=occupe||!infos;$('fic').disabled=occupe;$('vide').hidden=clips.length>0;document.querySelectorAll('.ref').forEach(b=>b.disabled=occupe);}
+  async function travailler(f){
+    if(occupe)return;occupe=true;stop=false;maj();let verrou=null,fin=['',''];
+    try{verrou=await navigator.wakeLock?.request('screen').catch(()=>null);fin=[await f(),'ok'];}
+    catch(e){if(stop||e instanceof Arret)fin=['Arrêté. Les clips déjà prêts restent disponibles.',''];else{console.error(e);fin=[e.message||String(e),'err'];}}
+    annuler=null;verrou?.release().catch(()=>{});occupe=false;maj();dire(fin[0],1,fin[1]);
+  }
+  $('stop').onclick=()=>{stop=true;annuler?.();dire('Arrêt en cours…');};
+  addEventListener('beforeunload',e=>{if(occupe||clips.some(c=>!c.sauve))e.preventDefault();});
+
+  // ── Bibliothèques ──
+  if(!('VideoEncoder' in window)){alerte('Ce navigateur ne sait pas monter de vidéo. Ouvre cette page avec Chrome ou Edge à jour, sur un PC.');return;}
+  try{MB=await import('mediabunny');}catch(e){alerte('Impossible de charger les outils vidéo. Vérifie ta connexion et recharge la page.');return;}
+  if(!await MB.canEncodeVideo('avc',{width:1080,height:1920,bitrate:1e7})){alerte('Ce navigateur ne sait pas créer de MP4. Utilise Chrome ou Edge à jour sur un PC.');return;}
+  const gpu=await navigator.gpu?.requestAdapter().catch(()=>null);
+  if(!gpu){alerte("Ta carte graphique n'est pas utilisable par ce navigateur : la transcription sera lente. J'ai réglé la transcription sur « Rapide ».");$('modele').value='base';}
+  navigator.storage?.persist?.().catch(()=>{});
+
+  // ── Choix de la vidéo ──
+  const ouvrir=()=>new MB.Input({source:new MB.BlobSource(fichier),formats:MB.ALL_FORMATS});
+  async function charger(f){
+    if(!f||occupe)return;fichier=f;infos=null;maj();$('nom').textContent=f.name;dire('Lecture de la vidéo…');
+    const inp=ouvrir();
+    try{
+      const v=await inp.getPrimaryVideoTrack();if(!v)throw Error("Ce fichier ne contient pas d'image.");
+      if(!await v.canDecode())throw Error("Ce navigateur ne sait pas lire l'image de cette vidéo. Télécharge-la en MP4 H.264, VP9 ou AV1.");
+      const a=await inp.getPrimaryAudioTrack();if(a&&!await a.canDecode())throw Error('Ce navigateur ne sait pas lire le son de cette vidéo.');
+      infos={w:await v.getDisplayWidth(),h:await v.getDisplayHeight(),duree:await inp.computeDuration(),son:!!a};
+      $('nom').textContent=`${f.name} · ${mn(infos.duree)} · ${infos.w} × ${infos.h}`;dire('');
+    }catch(e){dire(/unsupported|format/i.test(e.message)?'Format de fichier non reconnu : essaie un MP4.':e.message,1,'err');}
+    finally{inp.dispose?.();}
+    maj();
+  }
+  $('fic').onchange=e=>{charger(e.target.files[0]);e.target.value='';};
+  const z=$('zone');z.ondragover=e=>{e.preventDefault();z.classList.add('sur');};z.ondragleave=()=>z.classList.remove('sur');
+  z.ondrop=e=>{e.preventDefault();z.classList.remove('sur');charger(e.dataTransfer.files[0]);};
+  $('mode').onchange=()=>{const p=$('mode').value==='parties';$('lnb').textContent=p?'Nombre max. de parties':'Nombre de clips';$('nb').value=p?30:5;};
+  if(window.showDirectoryPicker){$('dos').hidden=false;$('dos').onclick=async()=>{try{dossier=await showDirectoryPicker({mode:'readwrite'});$('dos').textContent='📁 '+dossier.name;$('dl').checked=true;}catch(e){}};}
+
+  // ── Mémoire des transcriptions (même vidéo = pas de seconde attente) ──
+  const base=()=>new Promise((ok,ko)=>{const r=indexedDB.open('zuc-clips',1);r.onupgradeneeded=()=>r.result.createObjectStore('t');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);});
+  async function memo(cle,val){try{const db=await base();return await new Promise((ok,ko)=>{const s=db.transaction('t',val?'readwrite':'readonly').objectStore('t'),r=val?s.put(val,cle):s.get(cle);r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);});}catch(e){return null;}}
+
+  // ── Reconnaissance vocale, dans un fil séparé ──
+  const CODE=`import{pipeline}from'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.4.0/dist/transformers.min.js';
+let asr;onmessage=async({data:m})=>{try{
+ if(m.modele){const p={},suivi=e=>{if(e.status==='progress'&&e.total){p[e.file]=[e.loaded,e.total];const v=Object.values(p);postMessage({charge:v.reduce((a,b)=>a+b[0],0),total:v.reduce((a,b)=>a+b[1],0)})}};
+  const nom=x=>'onnx-community/whisper-'+x+'_timestamped';
+  const prendre=async(x,o)=>{const a=await pipeline('automatic-speech-recognition',nom(x),{...o,progress_callback:suivi});await a(new Float32Array(16000),{language:'french',task:'transcribe'});return a};
+  let mode='gpu';
+  if(m.gpu){try{asr=await prendre(m.modele,{device:'webgpu',dtype:{encoder_model:m.modele==='large-v3-turbo'?'q4':'fp32',decoder_model_merged:'q4'}})}catch(e){console.warn(e);asr=null}}
+  if(!asr){mode='cpu';asr=await prendre(m.modele==='large-v3-turbo'?'small':m.modele,{device:'wasm',dtype:'q8'})}
+  postMessage({pret:mode})}
+ else{const r=await asr(m.son,{language:m.langue,task:'transcribe',return_timestamps:'word'});postMessage({id:m.id,texte:r.text,chunks:r.chunks||[]})}
+}catch(e){postMessage({id:m.id,erreur:e.message||String(e)})}}`;
+  function demander(msg,transf){
+    return new Promise((ok,ko)=>{
+      annuler=()=>{ouvrier?.terminate();ouvrier=null;ouvrierCle='';ko(new Arret());};
+      ouvrier.onerror=e=>{ouvrier=null;ouvrierCle='';ko(Error('La reconnaissance vocale ne démarre pas'+(e.message?' : '+e.message:'. Vérifie ta connexion.')));};
+      ouvrier.onmessage=({data:r})=>{
+        if(r.total)return dire(`Téléchargement de la reconnaissance vocale (${Math.round(r.charge/1e6)} Mo, une seule fois)`,r.charge/r.total);
+        r.erreur?ko(Error('Reconnaissance vocale : '+r.erreur)):ok(r);};
+      ouvrier.postMessage(msg,transf||[]);});
+  }
+  async function preparerVoix(modele){
+    if(ouvrier&&ouvrierCle===modele)return;
+    ouvrier?.terminate();dire('Préparation de la reconnaissance vocale…');
+    const u=URL.createObjectURL(new Blob([CODE],{type:'text/javascript'}));
+    ouvrier=new Worker(u,{type:'module'});
+    let r;try{r=await demander({modele,gpu:!!gpu});}catch(e){ouvrier?.terminate();ouvrier=null;throw e;}
+    URL.revokeObjectURL(u);ouvrierCle=modele;
+    if(r.pret==='cpu'&&gpu)alerte("La carte graphique n'a pas pu servir à la transcription, le processeur prend le relais : ce sera plus lent.");
+  }
+  // Son en 16 kHz mono, par tranches coupées dans un silence
+  async function ecouter(o){
+    const cle=[fichier.name,fichier.size,fichier.lastModified,o.modele,o.langue].join('|'),deja=await memo(cle);
+    if(deja)return deja;
+    await preparerVoix(o.modele);
+    const inp=ouvrir(),mots=[],vol=[];
+    try{
+      const piste=await inp.getPrimaryAudioTrack(),S=16000,MAX=28*S;
+      let buf=new Float32Array(MAX+S*4),n=0,debut=0,pos=0,id=0,sq=0,sn=0;
+      const envoyer=async fin=>{
+        let c=n;
+        if(!fin){let min=Infinity;for(let i=18*S;i+3200<=n;i+=1600){let e=0;for(let k=i;k<i+3200;k+=4)e+=buf[k]*buf[k];if(e<=min){min=e;c=i+1600;}}}
+        const son=buf.slice(0,c),t0=debut/S;let e=0;for(let i=0;i<c;i+=8)e+=son[i]*son[i];
+        buf.copyWithin(0,c,n);n-=c;debut+=c;
+        if(c<S*.3||Math.sqrt(e/(c/8))<.0015)return;
+        const r=await demander({id:id++,son,langue:o.langue},[son.buffer]);verif();
+        if(!PARASITE.test(r.texte))mots.push(...recoller(r.chunks,t0,t0+c/S));
+      };
+      // renvoie une promesse seulement quand une tranche est pleine (pas d'attente à chaque échantillon)
+      const mettre=v=>{sq+=v*v;if(++sn===S){vol.push(Math.sqrt(sq/S));sq=sn=0;}buf[n++]=v;pos++;
+        if(n>=MAX){dire(`Transcription : ${mn(debut/S)} sur ${mn(infos.duree)}`,debut/S/infos.duree);return envoyer(false);}};
+      for await(const{buffer:b,timestamp:t}of new MB.AudioBufferSink(piste).buffers()){
+        verif();
+        const can=[];for(let c=0;c<b.numberOfChannels;c++)can.push(b.getChannelData(c));
+        const r=b.sampleRate/S,a=Math.max(0,Math.round(t*S));
+        if(a-pos>S*.05)while(pos<a){const w=mettre(0);if(w)await w;}
+        const nb=Math.floor(b.length/r);
+        for(let i=0;i<nb;i++){let v=0,q=0;for(let k=Math.floor(i*r),m=Math.max(k+1,Math.floor((i+1)*r));k<m&&k<b.length;k++){for(const x of can)v+=x[k];q++;}
+          const w=mettre(v/(q*can.length));if(w)await w;}
+      }
+      if(n)await envoyer(true);
+    }finally{inp.dispose?.();}
+    const m=vol.reduce((a,b)=>a+b,0)/(vol.length||1),s=Math.sqrt(vol.reduce((a,b)=>a+(b-m)**2,0)/(vol.length||1))+1e-6;
+    const res={mots,vol:vol.map(v=>(v-m)/s)};await memo(cle,res);return res;
+  }
+
+  // ── Cadrage : repère les plans et suit le visage ──
+  async function preparerVisage(){
+    if(detecteur!==null)return;
+    try{
+      const b='https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/';
+      await new Promise((ok,ko)=>{const e=document.createElement('script');e.src=b+'face_detection.js';e.crossOrigin='anonymous';e.onload=ok;e.onerror=()=>ko(Error('script visage'));document.head.append(e);});
+      const fd=new FaceDetection({locateFile:n=>b+n});fd.setOptions({model:'full',minDetectionConfidence:.5});
+      let res=[];fd.onResults(r=>{res=r.detections.map(d=>d.boundingBox);});await fd.initialize();
+      detecteur=async image=>{res=[];await fd.send({image});return res;};
+    }catch(e){console.warn(e);detecteur=false;alerte("Le suivi du visage n'a pas pu se charger : les clips sont centrés ou sur fond flou.");}
+  }
+  const toile=(w,h,o)=>{const c=new OffscreenCanvas(w,h);return[c,c.getContext('2d',o)];};
+  async function camera(piste,d,f,surProg){
+    await preparerVisage();
+    const[,pc]=toile(64,36,{willReadFrequently:true}),tc=Object.assign(document.createElement('canvas'),{width:320,height:320}),tx=tc.getContext('2d');
+    const W=infos.w,H=infos.h,cote=Math.min(W,H),bords=W>H*1.1?[0,(W-cote)/2,W-cote]:[(W-cote)/2];
+    let prec=null,plans=[],plan=null,vus=0,tests=0,dern=null,proch=0;const pts=[];
+    for await(const s of new MB.VideoSampleSink(piste).samples(d,f)){
+      try{
+        verif();const t=s.timestamp;
+        s.draw(pc,0,0,64,36);const px=pc.getImageData(0,0,64,36).data,g=new Uint8Array(2304);let dif=0;
+        for(let i=0;i<2304;i++){g[i]=(px[i*4]*3+px[i*4+1]*6+px[i*4+2])/10;if(prec)dif+=Math.abs(g[i]-prec[i]);}
+        prec=g;
+        if(!plan||(dif/2304>28&&t-plan.d>.25)){plan={d:t,p:[]};plans.push(plan);dern=null;proch=t;}
+        if(t>=proch){proch=t+.2;tests++;surProg((t-d)/(f-d));
+          const v=[];
+          if(detecteur)for(const x of bords){s.draw(tx,x,(H-cote)/2,cote,cote,0,0,320,320);
+            for(const b of await detecteur(tc))v.push({c:x+b.xCenter*cote,l:b.width*cote});}
+          if(v.length){vus++;let r=v.reduce((a,b)=>b.l>a.l?b:a);
+            if(dern!==null){const pr=v.reduce((a,b)=>Math.abs(b.c-dern)<Math.abs(a.c-dern)?b:a);if(r.l<1.4*pr.l)r=pr;}
+            dern=r.c;plan.p.push([t,r.c]);}
+        }
+      }finally{s.close();}
+    }
+    const cw=Math.floor(H*9/16/2)*2,med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1];},cl=x=>Math.min(Math.max(x-cw/2,0),W-cw);
+    for(const p of plans){const c=p.p.map(q=>q[1]);
+      if(!c.length){p.x=()=>cl(W/2);continue;}
+      const o=[...c].sort((a,b)=>a-b),q=k=>o[Math.floor((o.length-1)*k)],m=med(c);
+      if(q(.9)-q(.1)<.22*cw||c.length<5){p.x=()=>cl(m);continue;}
+      const l=c.map((_,i)=>med(c.slice(Math.max(0,i-2),i+3))),li=l.map((_,i)=>{const s=l.slice(Math.max(0,i-3),i+4);return s.reduce((a,b)=>a+b,0)/s.length;}),T=p.p.map(q=>q[0]);
+      p.x=t=>{if(t<=T[0])return cl(li[0]);const i=T.findIndex(u=>u>t);if(i<0)return cl(li[li.length-1]);const k=(t-T[i-1])/(T[i]-T[i-1]);return cl(li[i-1]+(li[i]-li[i-1])*k);};}
+    return{part:vus/Math.max(tests,1),cw,x:t=>{let r=plans[0];for(const p of plans)if(p.d<=t+.001)r=p;else break;return r?r.x(t):cl(W/2);}};
+  }
+
+  // ── Dessin des sous-titres ──
+  const POLICE='"Arial Black","Archivo Black",Impact,sans-serif';
+  function preparerTexte(mots){
+    const gr=[];let cur=[];
+    for(const m of mots){if(cur.length&&(cur.length===3||m.d-cur[cur.length-1].f>.6||fini(cur[cur.length-1].t)||texte(cur).length+1+m.t.length>17)){gr.push(cur);cur=[];}cur.push(m);}
+    if(cur.length)gr.push(cur);
+    const ev=[];gr.forEach((g,i)=>{const suiv=gr[i+1]?.[0].d??1e9,mm=g.map(m=>m.t.toUpperCase());
+      g.forEach((m,j)=>{const f=j+1<g.length?g[j+1].d:Math.min(m.f+.25,suiv);if(f>m.d)ev.push({d:m.d,f,mm,j});});});
+    return ev;
+  }
+  function ecrire(x,ev,t,couleur){
+    const e=ev.find(e=>e.d<=t&&t<e.f);if(!e)return;
+    let T=92;const po=()=>{x.font=`900 ${T}px ${POLICE}`;};po();
+    const large=Math.max(...e.mm.map(m=>x.measureText(m).width));if(large>900){T=Math.floor(T*900/large);po();}
+    const esp=x.measureText(' ').width,lig=[[]];let l=0;
+    e.mm.forEach((m,i)=>{const w=x.measureText(m).width;if(l&&l+esp+w>900){lig.push([]);l=0;}lig[lig.length-1].push([m,i,w]);l+=(l?esp:0)+w;});
+    x.save();x.textAlign='left';x.textBaseline='alphabetic';x.lineJoin='round';
+    lig.forEach((g,n)=>{let px=540-(g.reduce((a,m)=>a+m[2],0)+esp*(g.length-1))/2;const y=1340-(lig.length-1-n)*T*1.12;
+      for(const[m,i,w]of g){x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=10;x.shadowOffsetY=5;x.lineWidth=T*.2;x.strokeStyle='#000';x.strokeText(m,px,y);
+        x.shadowColor='transparent';x.fillStyle=i===e.j?couleur:'#fff';x.fillText(m,px,y);px+=w+esp;}});
+    x.restore();
+  }
+  function bandeau(x,t){x.save();x.font=`900 58px ${POLICE}`;x.textAlign='center';x.textBaseline='middle';const w=x.measureText(t).width+56;
+    x.fillStyle='#fff';x.beginPath();x.roundRect(540-w/2,215,w,98,16);x.fill();x.fillStyle='#000';x.fillText(t,540,267);x.restore();}
+
+  // ── Montage d'un clip ──
+  async function rendre(c,lib){
+    const inp=ouvrir();
+    try{
+      const piste=await inp.getPrimaryVideoTrack(),W=infos.w,H=infos.h,d=c.d,f=c.f;
+      let mode=c.cadrage,cam=null;
+      if(W*16<=H*9+32)mode='vertical';
+      else if(mode!=='flou'){cam=await camera(piste,d,f,p=>dire(lib+' : cadrage',p*.3));if(mode==='auto'&&cam.part<.2)mode='flou';}
+      const[cv,x]=toile(1080,1920,{alpha:false}),[fc,fx]=toile(108,192);x.imageSmoothingQuality='high';
+      const ev=c.st?preparerTexte(c.mots):[];
+      const adapter=cover=>{const k=(cover?Math.max:Math.min)(1080/W,1920/H);return[(1080-W*k)/2,(1920-H*k)/2,W*k,H*k];};
+      const cible=new MB.BufferTarget(),out=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}),target:cible});
+      if(infos.son&&!await MB.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:160000}))(await import('aac')).registerAacEncoder();
+      const conv=await MB.Conversion.init({input:inp,output:out,tracks:'primary',trim:{start:d,end:f},showWarnings:false,
+        video:{codec:'avc',bitrate:1e7,forceTranscode:true,allowTransformationMetadata:false,processedWidth:1080,processedHeight:1920,process:s=>{
+          const t=s.timestamp;
+          if(mode==='vertical'){x.fillStyle='#000';x.fillRect(0,0,1080,1920);s.draw(x,...adapter(false));}
+          else if(mode==='flou'){const[a,b,w,h]=adapter(true).map(v=>v/10);fx.filter='blur(4px) brightness(.75)';s.draw(fx,a,b,w,h);x.drawImage(fc,0,0,1080,1920);s.draw(x,...adapter(false));}
+          else s.draw(x,cam.x(t+DECAL(d)),0,cam.cw,H,0,0,1080,1920);
+          ecrire(x,ev,t+DECAL(d)-d,c.couleur);if(c.partie)bandeau(x,c.partie.toUpperCase());
+          return cv;}},
+        audio:{codec:'aac',numberOfChannels:2,sampleRate:48000,bitrate:160000}});
+      if(!conv.isValid||conv.discardedTracks.some(t=>t.reason!=='discarded_by_user'))throw Error('Ce navigateur ne peut pas convertir cette vidéo ('+conv.discardedTracks.map(t=>t.reason).join(', ')+').');
+      conv.onProgress=p=>{if(!stop)dire(lib+' : montage',cam?.3+p*.7:p);};
+      annuler=()=>conv.cancel();verif();await conv.execute();verif();
+      c.blob=new Blob([cible.buffer],{type:'video/mp4'});c.sauve=false;
+    }finally{inp.dispose?.();}
+  }
+  const DECAL=d=>d; // les images arrivent avec un temps qui repart de zéro au début du clip
+
+  async function sauver(c){
+    if(!$('dl').checked)return;
+    if(dossier){
+      const ec=async(n,b)=>{const h=await dossier.getFileHandle(n,{create:true}),w=await h.createWritable();await w.write(b);await w.close();return h;};
+      try{const h=await ec(c.nom+'.mp4',c.blob);await ec(c.nom+'.txt',c.legende);c.blob=await h.getFile();c.sauve=true;return;}
+      catch(e){console.warn(e);dossier=null;$('dos').textContent='📁 Enregistrer dans un dossier';alerte("Le dossier n'est plus accessible : je repasse par les téléchargements classiques.");}
+    }
+    telecharger(c);await new Promise(r=>setTimeout(r,400));
+  }
+  function telecharger(c){const u=URL.createObjectURL(c.blob),a=document.createElement('a');a.href=u;a.download=c.nom+'.mp4';a.click();c.sauve=true;setTimeout(()=>URL.revokeObjectURL(u),6e4);}
+  function afficher(c){
+    let q;
+    if(!c.el){c.el=$('carte').content.firstElementChild.cloneNode(true);q=s=>c.el.querySelector(s);
+      q('.leg').value=c.legende;q('.leg').oninput=e=>c.legende=e.target.value;q('.tx').value=texte(c.mots);q('.cad').value=c.cadrage;
+      q('.tel').href='#';q('.tel').onclick=e=>{e.preventDefault();telecharger(c);};
+      q('.cop').onclick=async()=>{await navigator.clipboard.writeText(c.legende);q('.cop').textContent='Copiée ✓';setTimeout(()=>q('.cop').textContent='Copier la légende',1500);};
+      const src=fichier;
+      q('.ref').onclick=()=>travailler(async()=>{if(fichier!==src)throw Error('Recharge la vidéo « '+src.name+' » pour refaire ce clip.');
+        const n={...c,mots:retexter(c.mots,q('.tx').value),cadrage:q('.cad').value};await rendre(n,'Nouveau montage');
+        Object.assign(c,{mots:n.mots,cadrage:n.cadrage,blob:n.blob,sauve:false});afficher(c);await sauver(c);return'Clip mis à jour.';});
+      $('clips').append(c.el);}
+    q=s=>c.el.querySelector(s);if(c.url)URL.revokeObjectURL(c.url);q('video').src=c.url=URL.createObjectURL(c.blob);
+    q('.inf').textContent=`${c.partie?c.partie+' · ':''}de ${mn(c.d)} à ${mn(c.f)} · ${Math.round(c.f-c.d)} s · ${(c.blob.size/1e6).toFixed(0)} Mo`;
+  }
+  $('go').onclick=()=>travailler(async()=>{
+    const v=i=>$(i).value,dmin=+v('dmin'),dmax=+v('dmax'),nb=Math.max(1,Math.min(+v('nb')||1,200)),st=$('st').checked;
+    if(!(dmin>=3&&dmin<dmax&&dmax<=600))throw Error('La durée minimale doit être plus petite que la maximale (entre 3 et 600 secondes).');
+    if(clips.some(c=>!c.sauve)&&!confirm("Des clips n'ont pas été téléchargés. Les remplacer ?"))return'';
+    clips.splice(0).forEach(c=>{URL.revokeObjectURL(c.url);c.el.remove();});maj();
+    const suite=v('mode')==='parties';
+    const{mots,vol}=infos.son?await ecouter({modele:v('modele'),langue:v('langue')}):{mots:[],vol:[]};verif();
+    const P=suite?parties(mots,infos.duree,dmin,dmax,nb):{liste:choisir(mots,vol,infos.duree,nb,dmin,dmax),total:0};
+    const src=fichier.name.replace(/\.[^.]+$/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50)||'video';
+    for(const[i,[d,f]]of P.liste.entries()){
+      verif();
+      const cm=mots.filter(m=>(m.d+m.f)/2>=d&&(m.d+m.f)/2<f).map(m=>({d:Math.max(m.d-d,0),f:m.f-d,t:m.t})),partie=suite&&P.total>1?`Partie ${i+1}/${P.total}`:'';
+      const c={d,f,mots:cm,partie,cadrage:v('cadrage'),st,couleur:v('couleur'),nom:`${src}-${suite?'partie':'clip'}-${String(i+1).padStart(2,'0')}`,legende:legende(cm,mots,v('titre'),partie,v('tags'))};
+      await rendre(c,`Clip ${i+1} sur ${P.liste.length}`);clips.push(c);afficher(c);maj();await sauver(c);
+    }
+    return`${clips.length} clip${clips.length>1?'s prêts':' prêt'}.`+(suite&&P.total>P.liste.length?` La vidéo compte ${P.total} parties : augmente le nombre maximal pour toutes les avoir.`:'')
+      +(infos.son&&!mots.length?" Aucune parole n'a été reconnue, donc pas de sous-titres.":'');
+  });
+  maj();
+}
+</script>
+</body>
+</html>
